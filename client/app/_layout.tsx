@@ -12,18 +12,15 @@ const InitialLayout = () => {
   useEffect(() => {
     if (isLoading) return;
 
-    const inTabsGroup = segments[0] === '(main)';
+    const inMain = segments[0] === '(main)';
+    const inAuth = segments[0] === '(auth)';
 
-    // Redirect user to tabs if they are logged in and not in the tabs group
-    if (user && !inTabsGroup) {
+    // If logged in and still on auth screens, send to main
+    if (user && inAuth) {
       router.replace('/(main)');
     }
-    // Redirect user to login if they are not logged in and trying to access tabs
-    else if (!user && inTabsGroup) {
-      router.replace('/(auth)/login');
-    }
-    // Also handle the case where the user is not logged in and is at the root
-    else if (!user && !inTabsGroup) {
+    // If not logged in and trying to access main screens, send to login
+    if (!user && inMain) {
       router.replace('/(auth)/login');
     }
   }, [user, isLoading, segments]);

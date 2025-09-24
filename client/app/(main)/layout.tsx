@@ -17,33 +17,30 @@ export default function TabsLayout() {
         },
       }}
     >
-      {/* 1. Onglet Utilisateurs / Équipes (index.tsx) */}
+      {/* 1. Bureau (index.tsx) */}
       <Tabs.Screen
         name="index"
         options={{
-          // J'utilise "Utilisateurs" comme titre principal
-          title: 'Utilisateurs',
+          title: 'Bureau',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               size={24}
-              // Icône PEOPLE pour l'affichage de listes d'utilisateurs
-              name={focused ? 'people' : 'people-outline'} 
+              name={focused ? 'home' : 'home-outline'} 
               color={color}
             />
           ),
         }}
       />
-      
-      {/* 2. Onglet Profil (profile.tsx) */}
+
+      {/* 2. Onglet Équipes */}
       <Tabs.Screen
         name="equipes"
         options={{
-          title: 'Profil',
+          title: 'Équipes',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               size={24}
-              // Icône PERSON pour le profil
-              name={focused ? 'person' : 'person-outline'}
+              name={focused ? 'people-circle' : 'people-circle-outline'}
               color={color}
             />
           ),
@@ -52,14 +49,24 @@ export default function TabsLayout() {
 	  <Tabs.Screen
         name="commandes"
         options={{
-          title: 'Profil',
+          title: 'Commandes',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               size={24}
-              // Icône PERSON pour le profil
-              name={focused ? 'person' : 'person-outline'}
+              name={focused ? 'cart' : 'cart-outline'}
               color={color}
             />
+          ),
+        }}
+      />
+
+      {/* 4. Utilisateurs (liste) */}
+      <Tabs.Screen
+        name="users"
+        options={{
+          title: 'Utilisateurs',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons size={24} name={focused ? 'people' : 'people-outline'} color={color} />
           ),
         }}
       />

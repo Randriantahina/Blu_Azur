@@ -1,3 +1,4 @@
+import React from 'react';
 import {
   View,
   Text,
@@ -10,24 +11,14 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 // 1. Changer l'import pour utiliser la source de données utilisateurs
-import { datas } from '@/data/data';
+import { api } from '@/constants/Config';
+import TopBar from '@/components/TopBar';
 import { Colors } from '@/constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 // import { useState } from 'react'; // Retiré car le state du modal n'est plus nécessaire
 
 // Définition de l'interface User pour la clarté
-interface User {
-  name: string;
-  surname: string;
-  fonction: string;
-  id: string; 
-}
-
-// Assurez-vous que les données importées ont des IDs comme dans l'index.tsx
-const USERS: User[] = datas.map((user, index) => ({
-  ...user,
-  id: `${index}-${user.name}`,
-})) as User[];
+interface User { id: number; firstName: string; lastName: string; function?: string; emailPro?: string; phone?: string }
 
 
 export default function DetailScreen() {
@@ -38,8 +29,20 @@ export default function DetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   
-  // 2. Trouver l'utilisateur par son ID
-  const user = USERS.find((u) => u.id === id);
+  const [user, setUser] = React.useState<User | null>(null);
+  const [edit, setEdit] = React.useState(false);
+  const [form, setForm] = React.useState<Partial<User> & { password?: string }>({});
+  React.useEffect(() => {
+    const run = async () => {
+      const res = await fetch(api(`/api/users/${id}`));
+      if (res.ok) {
+        const u = await res.json();
+        setUser(u);
+        setForm(u);
+      }
+    };
+    run();
+  }, [id]);
 
   if (!user) {
     return (
@@ -53,10 +56,24 @@ export default function DetailScreen() {
   }
 
   // Utilisation d'un avatar générique basé sur l'email/ID pour l'image
-  const avatarUrl = `https://i.pravatar.cc/300?u=${user.id}`;
+  const avatarUrl = `https://i.pravatar.cc/300?u=${user?.id}`;
+
+  const save = async () => {
+    const res = await fetch(api(`/api/users/${id}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    });
+    if (res.ok) {
+      const u = await res.json();
+      setUser(u);
+      setEdit(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
+      <TopBar title={user ? `${(user.lastName || '').toUpperCase()} ${user.firstName || ''}` : 'NOM Prénom'} />
       <Stack.Screen
         options={{
           headerShown: false,
@@ -69,13 +86,24 @@ export default function DetailScreen() {
         
         <View style={styles.content}>
           {/* Nom et Prénom */}
-          <Text style={styles.title}>
-            {user.name} {user.surname}
-          </Text>
+          {edit ? (
+            <View>
+              <TextInput style={styles.input} placeholder="Prénom" value={form.firstName || ''} onChangeText={(t)=>setForm(p=>({...p, firstName:t}))} />
+              <TextInput style={styles.input} placeholder="Nom" value={form.lastName || ''} onChangeText={(t)=>setForm(p=>({...p, lastName:t}))} />
+            </View>
+          ) : (
+            <Text style={styles.title}>
+              {user.firstName} {user.lastName}
+            </Text>
+          )}
           
           {/* Fonction de l'utilisateur */}
           <Text style={styles.fonctionLabel}>Fonction</Text>
-          <Text style={styles.fonctionValue}>{user.fonction}</Text>
+          {edit ? (
+            <TextInput style={styles.input} placeholder="Fonction" value={form.function || ''} onChangeText={(t)=>setForm(p=>({...p, function:t}))} />
+          ) : (
+            <Text style={styles.fonctionValue}>{user.function || ''}</Text>
+          )}
 
           {/* Espace pour une description ou des détails supplémentaires */}
           <View style={styles.divider} />
@@ -88,12 +116,41 @@ export default function DetailScreen() {
           {/* Ajout d'autres champs si nécessaire */}
           <View style={styles.infoRow}>
             <Ionicons name="mail-outline" size={20} color={Colors.grey} />
-            <Text style={styles.infoText}>email.non.defini@{user.surname.toLowerCase()}.com</Text>
+            {edit ? (
+              <TextInput style={[styles.input,{flex:1, marginBottom:0}]}
+                placeholder="Email pro"
+                value={form.emailPro || ''}
+                onChangeText={(t)=>setForm(p=>({...p, emailPro:t}))}
+              />
+            ) : (
+              <Text style={styles.infoText}>{user.emailPro || 'email.indisponible'}</Text>
+            )}
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="call-outline" size={20} color={Colors.grey} />
-            <Text style={styles.infoText}>+33 1 23 45 67 89</Text>
+            {edit ? (
+              <TextInput style={[styles.input,{flex:1, marginBottom:0}]}
+                placeholder="Téléphone"
+                value={form.phone || ''}
+                onChangeText={(t)=>setForm(p=>({...p, phone:t}))}
+                keyboardType="phone-pad"
+              />
+            ) : (
+              <Text style={styles.infoText}>{user.phone || 'N/A'}</Text>
+            )}
           </View>
+
+          {edit ? (
+            <View style={{ gap: 10, marginTop: 10 }}>
+              <TextInput style={styles.input} placeholder="Nouveau mot de passe (optionnel)" secureTextEntry value={form.password || ''} onChangeText={(t)=>setForm(p=>({...p, password:t}))} />
+              <TouchableOpacity style={styles.saveBtn} onPress={save}><Text style={styles.saveBtnText}>Enregistrer</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.cancelBtn} onPress={()=>{setEdit(false); setForm(user!);}}><Text style={styles.cancelBtnText}>Annuler</Text></TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity style={styles.editBtn} onPress={()=>setEdit(true)}>
+              <Text style={styles.editBtnText}>Modifier</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
       
@@ -134,6 +191,15 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+  },
+  input: {
+    height: 48,
+    backgroundColor: Colors.lightGrey,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    marginBottom: 10,
   },
   title: {
     fontSize: 28,
@@ -189,4 +255,10 @@ const styles = StyleSheet.create({
     color: 'red',
   },
   // Retrait de tous les styles liés au footer/orderButton/modal
+  editBtn: { backgroundColor: Colors.primary, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  editBtnText: { color: Colors.white, fontWeight: 'bold' },
+  saveBtn: { backgroundColor: Colors.primary, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  saveBtnText: { color: Colors.white, fontWeight: 'bold' },
+  cancelBtn: { borderWidth: 1, borderColor: Colors.primary, paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  cancelBtnText: { color: Colors.primary, fontWeight: 'bold' },
 });

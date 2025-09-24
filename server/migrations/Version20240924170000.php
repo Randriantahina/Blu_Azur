@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace DoctrineMigrations;
+
+use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
+
+final class Version20240924170000 extends AbstractMigration
+{
+    public function getDescription(): string
+    {
+        return 'Add password reset token columns';
+    }
+
+    public function up(Schema $schema): void
+    {
+        $this->addSql('ALTER TABLE users ADD COLUMN reset_token VARCHAR(64) DEFAULT NULL');
+        $this->addSql('ALTER TABLE users ADD COLUMN reset_token_expires_at DATETIME DEFAULT NULL');
+        $this->addSql('CREATE UNIQUE INDEX UNIQ_USERS_RESET_TOKEN ON users (reset_token)');
+    }
+
+    public function down(Schema $schema): void
+    {
+        $this->addSql('DROP INDEX IF EXISTS UNIQ_USERS_RESET_TOKEN');
+        // SQLite cannot drop columns easily; recreate table when needed (skipped for simplicity)
+    }
+}
+

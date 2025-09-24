@@ -14,34 +14,28 @@ import { useAuth } from '@/context/AuthContext';
 import { Link, useRouter } from 'expo-router';
 import { Colors } from '@/constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
+import TopBar from '@/components/TopBar';
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState('user@gmail.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('test@example.com');
+  const [password, setPassword] = useState('');
   const { login } = useAuth();
   const router = useRouter();
 
-  const handleLogin = () => {
-    if (login(email, password)) {
-      router.replace('/(main)');
-    } else {
-      Alert.alert('Login Failed', 'Invalid email or password.');
-    }
+  const handleLogin = async () => {
+    const ok = await login(email, password);
+    if (ok) router.replace('/(main)');
+    else Alert.alert('Login Failed', 'Invalid email or password.');
   };
 
   return (
     <SafeAreaView style={styles.container}>
+      <TopBar />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.content}
       >
-        <Ionicons
-          name="fast-food-outline"
-          size={80}
-          color={Colors.primary}
-          style={styles.logo}
-        />
-        <Text style={styles.title}>Welcome Back</Text>
+        <Text style={styles.title}>Bienvenue</Text>
         <Text style={styles.subtitle}>Sign in to continue</Text>
 
         <TextInput
@@ -65,6 +59,12 @@ export default function LoginScreen() {
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Login</Text>
         </TouchableOpacity>
+
+        <Link href="/(auth)/forgot-password" asChild>
+          <TouchableOpacity style={styles.linkContainer}>
+            <Text style={styles.linkText}>Mot de passe oublié ?</Text>
+          </TouchableOpacity>
+        </Link>
 
         <Link href="/(auth)/signup" asChild>
           <TouchableOpacity style={styles.linkContainer}>
